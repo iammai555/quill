@@ -1,0 +1,54 @@
+<style id="q-layer">
+.sheet1.done{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:20px}
+.sheet1.done figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
+.sheet1.done figure canvas{width:auto!important;height:auto!important;max-width:100%;max-height:38vh}
+.sheet1 .row{justify-content:center}
+/* Quill polish layer: looks and feel only. Delete this block and the q-layer script to undo. */
+html:root,html[data-ground]{--r-ctl:14px!important;--r-tray:22px!important}
+#app button,dialog button{border-radius:var(--r-ctl);transition:transform .28s cubic-bezier(.3,1.5,.5,1),background-color .2s,box-shadow .25s,opacity .2s}
+#app button:active:not(:disabled),dialog button:active:not(:disabled){transform:scale(.95)}
+#app .ib,dialog .ib{display:inline-grid;place-items:center;aspect-ratio:1}
+/* glass */
+#app .home>button:not(.open),#top .miy-open,.ts,dialog{-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border:1px solid rgba(140,140,160,.24)}
+#app .home>button:not(.open){background:linear-gradient(160deg,rgba(150,140,255,.14),rgba(150,150,170,.06));box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 30px rgba(0,0,0,.18);border-radius:22px}
+#app .home>button:not(.open):hover{transform:translateY(-2px)}
+#app .home .open{border-radius:999px;background:linear-gradient(120deg,#6d5dfc,#4a7dff);color:#fff;box-shadow:0 8px 28px rgba(109,93,252,.35),inset 0 1px 0 rgba(255,255,255,.3)}
+dialog{border-radius:26px!important}
+dialog:not(#pal):not(.miy){background:color-mix(in srgb,var(--panel) 80%,transparent)}
+dialog[open]{animation:q-in .32s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes q-in{from{opacity:0;transform:translateY(14px) scale(.97)}}
+/* slow ambient light, start screen only */
+#q-aura{position:fixed;inset:-20%;pointer-events:none;z-index:1;opacity:0;transition:opacity .8s;mix-blend-mode:screen;background:radial-gradient(38% 34% at 30% 35%,rgba(109,93,252,.22),transparent 70%),radial-gradient(34% 30% at 70% 68%,rgba(48,170,255,.15),transparent 70%),radial-gradient(26% 24% at 62% 26%,rgba(236,110,190,.10),transparent 70%)}
+body:has(#app.at-start) #q-aura{opacity:1;animation:q-drift 18s ease-in-out infinite alternate}
+@keyframes q-drift{to{transform:translate3d(4%,-3%,0) rotate(8deg)}}
+/* live edge glow: working, done, error */
+#q-edge{position:fixed;inset:0;pointer-events:none;z-index:2147483000;opacity:0;padding:3px;transition:opacity .35s;background:conic-gradient(from var(--q-a,0deg),#6d5dfc,#30aaff,#7ce0d3,#ec6ebe,#6d5dfc);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+@property --q-a{syntax:"<angle>";inherits:false;initial-value:0deg}
+body[aria-busy="true"] #q-edge{opacity:.85;animation:q-spin 2.4s linear infinite}
+@keyframes q-spin{to{--q-a:360deg}}
+#q-edge.ok{opacity:.7}
+#q-edge.bad{opacity:.9;background:#ff5a6a}
+.q-shake{animation:q-shake .4s}
+@keyframes q-shake{25%{translate:-7px 0}50%{translate:6px 0}75%{translate:-3px 0}}
+@media (prefers-reduced-motion:reduce){#q-aura,#q-edge{animation:none!important}}
+</style>
+<script id="q-layer-js">
+(()=>{
+const buzz=p=>{try{navigator.userActivation?.hasBeenActive!==false&&navigator.vibrate?.(p)}catch{}};
+const add=id=>{const d=document.createElement('div');d.id=id;d.setAttribute('aria-hidden','true');document.body.append(d);return d};
+add('q-aura');const edge=add('q-edge');let t;
+const flash=c=>{edge.className=c;clearTimeout(t);t=setTimeout(()=>edge.className='',700)};
+addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&e.target.closest?.('button:not(:disabled),[role=button]'))buzz(8)},{capture:true,passive:true});
+/* react to the app's own messages */
+new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){if(n.nodeType!==1||!n.matches('.ts'))continue;
+ if(n.classList.contains('bad')){flash('bad');buzz([30,50,30]);n.classList.add('q-shake')}else{flash('ok');buzz(14)}}}).observe(document.body,{childList:true,subtree:true});
+/* swipe a sheet down to close it (touch) */
+let d=null,y0=0,dy=0;
+addEventListener('touchstart',e=>{const x=e.target.closest?.('dialog[open]');d=null;if(!x||e.touches.length>1||e.target.closest('input,textarea,select,canvas'))return;
+ for(let n=e.target;n&&n!==x.parentNode;n=n.parentNode)if(n.scrollTop>0)return;d=x;y0=e.touches[0].clientY;dy=0},{passive:true});
+addEventListener('touchmove',e=>{if(!d)return;dy=Math.max(0,e.touches[0].clientY-y0);d.style.translate='0 '+dy+'px'},{passive:true});
+const end=()=>{if(!d)return;const x=d;d=null;x.style.transition='translate .25s';x.style.translate='';setTimeout(()=>x.style.transition='',260);
+ if(dy>110){buzz(10);x.dispatchEvent(new Event('cancel',{cancelable:true}))&&x.close()}};
+addEventListener('touchend',end);addEventListener('touchcancel',end);
+})();
+</script>
