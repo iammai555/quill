@@ -9,7 +9,7 @@ html:root,html[data-ground]{--r-ctl:14px!important;--r-tray:22px!important}
 #app button:active:not(:disabled),dialog button:active:not(:disabled){transform:scale(.95)}
 #app .ib,dialog .ib{display:inline-grid;place-items:center;aspect-ratio:1}
 /* glass */
-#app .home>button:not(.open),#top .miy-open,.ts,dialog{-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border:1px solid rgba(140,140,160,.24)}
+#top .miy-open,.ts,dialog{-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border:1px solid rgba(140,140,160,.24)}
 #app .home>button:not(.open){background:linear-gradient(160deg,rgba(150,140,255,.14),rgba(150,150,170,.06));box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 30px rgba(0,0,0,.18);border-radius:22px}
 #app .home>button:not(.open):hover{transform:translateY(-2px)}
 #app .home .open{border-radius:999px;background:linear-gradient(120deg,#6d5dfc,#4a7dff);color:#fff;box-shadow:0 8px 28px rgba(109,93,252,.35),inset 0 1px 0 rgba(255,255,255,.3)}
@@ -30,6 +30,9 @@ body[aria-busy="true"] #q-edge{opacity:.85;animation:q-spin 2.4s linear infinite
 #q-edge.bad{opacity:.9;background:#ff5a6a}
 .q-shake{animation:q-shake .4s}
 @keyframes q-shake{25%{translate:-7px 0}50%{translate:6px 0}75%{translate:-3px 0}}
+dialog[open]{overscroll-behavior:contain}
+/* phones: keep the ambient light still to save battery */
+@media (pointer:coarse){body:has(#app.at-start) #q-aura{animation:none}}
 @media (prefers-reduced-motion:reduce){#q-aura,#q-edge{animation:none!important}}
 </style>
 <script id="q-layer-js">
@@ -46,9 +49,9 @@ new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){if(n.no
 let d=null,y0=0,dy=0;
 addEventListener('touchstart',e=>{const x=e.target.closest?.('dialog[open]');d=null;if(!x||e.touches.length>1||e.target.closest('input,textarea,select,canvas'))return;
  for(let n=e.target;n&&n!==x.parentNode;n=n.parentNode)if(n.scrollTop>0)return;d=x;y0=e.touches[0].clientY;dy=0},{passive:true});
-addEventListener('touchmove',e=>{if(!d)return;dy=Math.max(0,e.touches[0].clientY-y0);d.style.translate='0 '+dy+'px'},{passive:true});
+addEventListener('touchmove',e=>{if(!d)return;dy=Math.max(0,e.touches[0].clientY-y0);if(dy>6&&e.cancelable)e.preventDefault();d.style.translate='0 '+dy+'px'},{passive:false});
 const end=()=>{if(!d)return;const x=d;d=null;x.style.transition='translate .25s';x.style.translate='';setTimeout(()=>x.style.transition='',260);
  if(dy>110){buzz(10);x.dispatchEvent(new Event('cancel',{cancelable:true}))&&x.close()}};
-addEventListener('touchend',end);addEventListener('touchcancel',end);
+addEventListener('touchend',end);addEventListener('touchcancel',()=>{dy=0;end()});
 })();
 </script>
