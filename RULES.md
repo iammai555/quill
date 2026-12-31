@@ -7,10 +7,11 @@ Quill is a single-file PDF app (`index.html`) for Mac and Android browsers. The 
 | --- | --- |
 | Claude | All code changes, merging, GitHub, Vercel, final decisions on fixes |
 | Grok | Finding problems: edge-case tests, code review, likely bugs. Reports only |
+| Grok Build | Running the app on the Mac, reproducing bugs, testing. Reports only unless the owner asks for a fix, then only on a branch named `grok/...` |
 | Owner | Testing on real Mac and Android, approving what goes live |
 
 ## Rules
-1. Only Claude edits files, creates branches or merges. Grok reads only.
+1. Only Claude merges. Grok reads only. Grok Build never edits or pushes `main` or `polish`.
 2. Only the owner approves changes to `main` (the live app).
 3. Do not remove working features.
 4. Do not open all of `index.html`: it is 15 MB of bundled code. For the new look and effects, read `review/polish-layer.html`.
