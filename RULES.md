@@ -23,3 +23,11 @@ Severity | Mac or Android | Steps | Expected | What may go wrong | Confirmed or 
 
 ## Rebuild order
 Open and view, then Merge, Sign, Compress, To Word. The current app stays live until the new one is approved.
+
+## Vision
+Our own Acrobat, as Apple might make it, and slightly better.
+- Each everyday job takes as few taps as possible.
+- Very little text, one clear main button per screen.
+- Files stay on the device. The original file is never changed.
+- Fonts: Georgia (Gelasio where Georgia is missing). One violet accent.
+- Quality first: a tool ships only when it passes its tests on Mac and Android.
