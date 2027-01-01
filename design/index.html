@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f7">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#08080a">
+<meta name="description" content="Quill — a calm PDF app for Mac and Android.">
+<title>Quill — PDF, quietly</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%236556f0'/%3E%3Ctext x='32' y='46' font-family='Georgia,serif' font-size='40' font-weight='600' text-anchor='middle' fill='white'%3EQ%3C/text%3E%3C/svg%3E">
+<script>document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'</script>
+<style>
+/* ---------- tokens ---------- */
+:root{
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --serif: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+  --bg:#f2f2f7; --surface:#ffffff; --surface-2:#f7f7fa;
+  --ink:#0e0e11; --ink-2:#63636d; --ink-3:#8e8e98;
+  --line:rgba(15,15,25,.08); --line-2:rgba(15,15,25,.16);
+  --fill:#e9e9ee; --fill-2:#dedee5;
+  --accent:#6556f0; --on-accent:#ffffff; --accent-text:#5445d6;
+  --accent-soft:color-mix(in srgb, var(--accent) 10%, transparent);
+  --shadow-card:0 1px 2px rgba(18,18,28,.05), 0 10px 26px -16px rgba(18,18,28,.18);
+  --shadow-dock:0 2px 6px rgba(18,18,28,.06), 0 18px 40px -16px rgba(18,18,28,.26);
+  --shadow-paper:0 1px 2px rgba(18,18,28,.07), 0 30px 60px -26px rgba(18,18,28,.32);
+  --shadow-drag:0 20px 44px -16px rgba(18,18,28,.38);
+  --shadow-accent:0 14px 30px -14px color-mix(in srgb, var(--accent) 72%, transparent);
+  --glass:rgba(255,255,255,.66);
+  --glass-edge:rgba(255,255,255,.7);
+  --glass-hi:rgba(255,255,255,.9);
+  --glass-shadow:rgba(10,10,20,.32);
+  --glass-row:rgba(15,15,25,.055);
+  --glass-row-hover:rgba(15,15,25,.1);
+  --scrim:rgba(12,12,20,.2);
+  color-scheme: light;
+}
+:root[data-theme="dark"]{
+  --bg:#08080a; --surface:#131316; --surface-2:#1a1a1f;
+  --ink:#f5f5f7; --ink-2:#a0a0a9; --ink-3:#6f6f79;
+  --line:rgba(255,255,255,.08); --line-2:rgba(255,255,255,.17);
+  --fill:#1c1c21; --fill-2:#26262c;
+  --accent:#6556f0; --on-accent:#ffffff; --accent-text:#b3a8ff;
+  --accent-soft:color-mix(in srgb, var(--accent) 20%, transparent);
+  --shadow-card:0 0 0 1px rgba(255,255,255,.02), 0 12px 28px -18px rgba(0,0,0,.8);
+  --shadow-dock:0 0 0 1px rgba(255,255,255,.03), 0 22px 44px -18px rgba(0,0,0,.85);
+  --shadow-paper:0 0 0 1px rgba(255,255,255,.07), 0 34px 70px -24px rgba(0,0,0,.85);
+  --shadow-drag:0 24px 48px -16px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.15);
+  --shadow-accent:0 14px 32px -14px rgba(101,86,240,.7);
+  --glass:rgba(26,26,32,.66);
+  --glass-edge:rgba(255,255,255,.14);
+  --glass-hi:rgba(255,255,255,.12);
+  --glass-shadow:rgba(0,0,0,.6);
+  --glass-row:rgba(255,255,255,.075);
+  --glass-row-hover:rgba(255,255,255,.13);
+  --scrim:rgba(0,0,0,.48);
+  color-scheme: dark;
+}
+
+/* ---------- base ---------- */
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.4;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;transition:background-color .35s ease,color .35s ease}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:disabled{cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+h1,h2,h3,p,ul{margin:0}
+.sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+[data-theme="dark"] .i-sun,[data-theme="light"] .i-moon{display:none}
+
+/* ---------- screens ---------- */
+.screen{display:flex;flex-direction:column;align-items:center;min-height:100vh;min-height:100dvh;padding:calc(10px + env(safe-area-inset-top)) clamp(16px,4vw,32px) calc(16px + env(safe-area-inset-bottom))}
+.screen[hidden]{display:none}
+.screen.on{animation:screen-in .4s cubic-bezier(.2,.8,.2,1) both}
+@keyframes screen-in{from{opacity:0;transform:translateY(10px)}}
+.frame{width:min(100%,760px);flex:1;display:flex;flex-direction:column;min-height:0}
+
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:4px;min-height:56px;width:100%}
+.top .ttl{font-size:16px;font-weight:600;letter-spacing:-.015em;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .back{justify-self:start}
+.top .right{justify-self:end}
+
+/* ---------- pills & controls ---------- */
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 26px;border-radius:999px;font-weight:600;font-size:16px;letter-spacing:-.01em;white-space:nowrap;transition:transform .26s cubic-bezier(.3,1.4,.5,1),background-color .2s,color .2s,box-shadow .2s,opacity .2s}
+.pill:active:not(:disabled){transform:scale(.96)}
+.pill:disabled{opacity:.36;box-shadow:none}
+.pill .ic{width:18px;height:18px}
+.pill-accent{background:var(--accent);color:var(--on-accent);box-shadow:var(--shadow-accent),inset 0 1px 0 rgba(255,255,255,.22)}
+.pill-soft{background:var(--fill);color:var(--ink)}
+.pill-sm{min-height:38px;padding:0 18px;font-size:14px;font-weight:600}
+.pill.wide{width:100%}
+.iconbtn{width:44px;height:44px;border-radius:999px;display:inline-grid;place-items:center;color:var(--ink);flex:none;transition:background-color .2s,transform .26s cubic-bezier(.3,1.4,.5,1),color .2s}
+.iconbtn:active:not(:disabled){transform:scale(.93)}
+.iconbtn.soft{background:var(--fill)}
+.iconbtn:disabled{opacity:.3}
+
+@media (hover:hover) and (pointer:fine){
+  .pill-accent:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 88%,var(--ink))}
+  .pill-soft:hover:not(:disabled),.iconbtn.soft:hover{background:var(--fill-2)}
+  .iconbtn:not(.soft):hover{background:var(--fill)}
+}
+
+/* ---------- shared file bits ---------- */
+.ftile{width:38px;height:38px;border-radius:12px;background:var(--accent-soft);color:var(--accent-text);display:grid;place-items:center;flex:none}
+.ftile .ic{width:19px;height:19px}
+
+/* ---------- start ---------- */
+.start-top{display:flex;justify-content:flex-end;align-items:center;min-height:52px;width:100%}
+.start-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;padding:10px 0 28px}
+.wordmark{font-family:var(--serif);font-weight:600;font-size:clamp(64px,13vw,108px);line-height:.95;letter-spacing:-.045em}
+.tag{margin-top:16px;font-size:17px;color:var(--ink-2);letter-spacing:-.01em;text-align:center}
+.cta{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:34px}
+.recent{width:min(100%,380px);margin-top:50px}
+.eyebrow{font-size:13px;font-weight:600;color:var(--ink-2);margin:0 0 8px 8px;text-align:left}
+.recents{list-style:none;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:24px;overflow:hidden;box-shadow:var(--shadow-card)}
+.recents li + li{border-top:1px solid var(--line)}
+.recent-item{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 14px;text-align:left;transition:background-color .18s}
+.recent-item:active{background:var(--fill)}
+.recent-item .chev{width:16px;height:16px;color:var(--ink-3);margin-left:auto}
+.r-meta{display:flex;flex-direction:column;gap:1px;min-width:0}
+.r-name{font-size:15px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r-sub{font-size:12.5px;color:var(--ink-2)}
+
+/* ---------- paper (fixed light in both themes, like a real page) ---------- */
+.sheet,.paper{
+  --p-ink:#17171c; --p-mut:#70707b; --p-line:#dcdce3;
+  --p-accent:#5445d6; --p-accent-soft:rgba(101,86,240,.07); --p-accent-line:rgba(101,86,240,.5);
+  background:#fff; color:var(--p-ink); container-type:inline-size; text-align:left;
+}
+.sigwriting{font-family:var(--serif);font-style:italic;font-weight:500;letter-spacing:-.02em;line-height:1;white-space:nowrap}
+
+/* ---------- viewer ---------- */
+.viewer-main{flex:1;display:grid;place-items:center;width:100%;padding:6px 0 14px;min-height:0}
+.sheet{
+  width:min(440px,86vw,calc(66vh * .773)); width:min(440px,86vw,calc(66dvh * .773));
+  aspect-ratio:8.5/11; padding:8.5% 8.5% 7.5%;
+  border-radius:12px; overflow:hidden; display:flex; flex-direction:column;
+  box-shadow:0 0 0 1px rgba(15,15,25,.05),var(--shadow-paper);
+}
+.sheet.turn{animation:turn .3s ease both}
+@keyframes turn{from{opacity:.35;transform:translateY(4px) scale(.995)}}
+.doc-title{font-family:var(--serif);font-weight:600;font-size:clamp(21px,6.6cqw,30px);letter-spacing:-.025em;line-height:1.05}
+.doc-sub{font-size:clamp(10px,2.8cqw,12.5px);color:var(--p-mut);margin-top:clamp(5px,1.4cqw,8px);line-height:1.4}
+.doc-rule{height:1px;background:var(--p-line);margin:clamp(12px,3.4cqw,18px) 0}
+.doc-sec{margin-bottom:clamp(10px,2.8cqw,15px)}
+.doc-sec h3{font-size:clamp(9.5px,2.7cqw,11.5px);font-weight:600;margin-bottom:clamp(3px,1cqw,5px)}
+.doc-sec p{font-size:clamp(9px,2.55cqw,11px);line-height:1.6;color:#43434d}
+.doc-fill{flex:1}
+.doc-sign{display:flex;gap:clamp(12px,4cqw,24px);align-items:flex-end}
+.doc-sigcol{flex:1.6;min-width:0;display:flex;flex-direction:column;gap:5px}
+.doc-sigcol.short{flex:1}
+.doc-lab{font-size:clamp(8px,2.2cqw,9.5px);color:var(--p-mut);letter-spacing:.02em}
+.doc-field{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:clamp(32px,9.5cqw,42px);border-radius:12px;border:1.4px dashed var(--p-accent-line);background:var(--p-accent-soft);color:var(--p-accent);font-weight:600;font-size:clamp(9px,2.6cqw,11px);transition:background-color .2s,transform .2s,border-color .2s}
+.doc-field:active{transform:scale(.98)}
+.doc-field .ic{width:clamp(12px,3.2cqw,14px);height:clamp(12px,3.2cqw,14px)}
+.doc-field.signed{border:1px solid rgba(84,69,214,.25);background:transparent;padding:0 6px}
+.doc-field.signed .sigwriting{font-size:clamp(17px,5.4cqw,25px);color:var(--p-accent)}
+.doc-dateline{height:clamp(32px,9.5cqw,42px);border-bottom:1px solid var(--p-line)}
+
+.dock{display:flex;align-items:center;gap:2px;padding:6px;border-radius:999px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-dock)}
+.dock .pill{min-height:44px;padding:0 18px;font-size:15px}
+.pageno{min-width:58px;text-align:center;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.dock-div{width:1px;height:24px;background:var(--line-2);margin:0 6px}
+
+/* ---------- sign ---------- */
+.sign-main{flex:1;display:grid;place-items:center;width:100%;padding:8px 0 20px}
+.paper{width:min(420px,100%);border-radius:16px;padding:clamp(26px,6.5vw,38px) clamp(22px,6vw,36px);border:1px solid rgba(15,15,25,.05);box-shadow:var(--shadow-paper)}
+.s-kicker{font-size:11.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--p-mut);margin-bottom:10px}
+.paper .doc-title{font-size:clamp(24px,6.2cqw,30px)}
+.doc-p{font-size:clamp(13.5px,3.5cqw,15px);line-height:1.55;color:#484852;margin:10px 0 26px}
+.s-block{display:flex;flex-direction:column;gap:6px;margin-bottom:18px}
+.signfield{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:clamp(76px,19cqw,92px);border-radius:18px;border:1.5px dashed var(--p-accent-line);background:var(--p-accent-soft);color:var(--p-accent);font-weight:600;font-size:14px;transition:background-color .2s,border-color .2s,transform .26s cubic-bezier(.3,1.4,.5,1)}
+.signfield:active{transform:scale(.985)}
+.signfield.signed{border:1px solid rgba(84,69,214,.28);background:transparent}
+.signfield .sigwriting{font-size:clamp(27px,7.4cqw,36px);color:var(--p-accent)}
+.signfield .sf-pen{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--p-mut)}
+.s-date{display:flex;flex-direction:column;gap:6px;width:150px;max-width:60%}
+.s-dateval{font-size:15px;line-height:1.2;padding-bottom:8px;border-bottom:1px solid var(--p-line)}
+
+/* ---------- merge ---------- */
+.merge-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:min(100%,460px);margin:0 auto;padding:10px 0 16px}
+.filelist{list-style:none;padding:0;width:100%;display:flex;flex-direction:column;gap:10px;position:relative}
+.fcard{display:flex;align-items:center;gap:4px;min-height:72px;padding:8px 8px 8px 2px;background:var(--surface);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow-card);animation:card-in .3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes card-in{from{opacity:0;transform:translateY(8px)}}
+.fcard.dragging{z-index:5;box-shadow:var(--shadow-drag);border-color:var(--line-2)}
+.fcard .ftile{width:40px;height:40px;border-radius:13px}
+.grip{width:44px;height:44px;border-radius:999px;display:grid;place-items:center;color:var(--ink-3);flex:none;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.grip:active{cursor:grabbing}
+.grip .ic{width:18px;height:18px}
+.fmeta{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1;padding-left:8px;text-align:left}
+.fname{font-size:15px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fsub{font-size:12.5px;color:var(--ink-2)}
+.fcard .rm{width:40px;height:40px;color:var(--ink-3)}
+.fcard .rm .ic{width:17px;height:17px}
+.addbtn{min-height:46px;padding:0 20px;font-size:14.5px}
+.addbtn .ic{width:16px;height:16px}
+.merge-foot{display:flex;justify-content:center;width:100%;padding:6px 0 4px}
+#m-merge{min-width:230px}
+.spin{width:16px;height:16px;border-radius:999px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- result ---------- */
+.result-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;width:100%;padding:12px 0 32px}
+.res-badge{width:64px;height:64px;border-radius:999px;background:var(--accent);color:#fff;display:grid;place-items:center;margin-bottom:22px;box-shadow:var(--shadow-accent),inset 0 1px 0 rgba(255,255,255,.25)}
+.res-badge .ic{width:30px;height:30px;stroke-width:2.2}
+.screen[data-screen="result"].on .res-badge{animation:badge-in .5s cubic-bezier(.2,.9,.3,1.3) both}
+@keyframes badge-in{from{opacity:0;transform:scale(.7)}}
+.res-title{font-family:var(--serif);font-weight:600;font-size:clamp(34px,7vw,42px);letter-spacing:-.035em;line-height:1}
+.res-file{display:flex;align-items:center;gap:12px;margin-top:22px;padding:9px 20px 9px 9px;border-radius:999px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-card);max-width:100%}
+.res-info{display:flex;flex-direction:column;gap:1px;min-width:0;text-align:left}
+.res-name{font-size:14.5px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(62vw,260px)}
+.res-meta{font-size:12.5px;color:var(--ink-2);white-space:nowrap}
+.res-cta{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:30px}
+
+/* ---------- pop-ups: the only place glass appears ---------- */
+#pop{
+  margin:auto;padding:0;border:0;max-width:none;max-height:none;color:var(--ink);
+  width:min(400px,calc(100vw - 32px));border-radius:28px;overflow:hidden;
+  background:var(--glass);
+  -webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);
+  box-shadow:0 0 0 1px var(--glass-edge),inset 0 1px 0 var(--glass-hi),0 30px 70px -22px var(--glass-shadow);
+}
+#pop::backdrop{background:var(--scrim)}
+#pop[open]{animation:pop-in .3s cubic-bezier(.2,.9,.3,1.08) both}
+@keyframes pop-in{from{opacity:0;transform:translateY(12px) scale(.97)}}
+.grabber{display:none;width:36px;height:5px;border-radius:99px;background:var(--line-2);margin:8px auto 0}
+.pop-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:8px 10px 4px 22px}
+.pop-title{font-size:17px;font-weight:600;letter-spacing:-.015em}
+.pop-head .iconbtn{width:40px;height:40px;color:var(--ink-2)}
+.pop-body{display:flex;flex-direction:column;gap:8px;padding:6px 14px 16px}
+.rowbtn{display:flex;align-items:center;gap:14px;width:100%;min-height:54px;padding:0 18px;border-radius:999px;background:var(--glass-row);font-size:16px;font-weight:500;letter-spacing:-.01em;text-align:left;transition:background-color .2s,transform .26s cubic-bezier(.3,1.4,.5,1)}
+.rowbtn .ic{color:var(--accent-text)}
+.rowbtn:active{transform:scale(.98)}
+.siglist{display:flex;flex-direction:column;gap:8px;margin:2px 0 6px}
+.sigopt{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:68px;padding:10px 16px 10px 22px;border-radius:22px;background:var(--glass-row);border:1.5px solid transparent;cursor:pointer;transition:background-color .2s,border-color .2s,transform .2s}
+.sigopt:active{transform:scale(.99)}
+.sigopt .sigwriting{font-size:26px;color:var(--accent-text)}
+.sigopt:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 11%,transparent)}
+.sigopt:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.tick{width:24px;height:24px;border-radius:999px;border:1.5px solid var(--line-2);display:grid;place-items:center;flex:none;color:#fff;transition:background-color .2s,border-color .2s}
+.tick .ic{width:14px;height:14px;stroke-width:2.4;opacity:0}
+.sigopt input:checked ~ .tick{background:var(--accent);border-color:var(--accent)}
+.sigopt input:checked ~ .tick .ic{opacity:1}
+
+@media (hover:hover) and (pointer:fine){
+  .recent-item:hover{background:var(--fill)}
+  .doc-field:not(.signed):hover{background:rgba(101,86,240,.12)}
+  .signfield:not(.signed):hover{background:rgba(101,86,240,.12)}
+  .rowbtn:hover,.sigopt:hover{background:var(--glass-row-hover)}
+  .sigopt:has(input:checked):hover{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+}
+
+/* phones & narrow windows: pop-ups become glass sheets */
+@media (max-width:560px){
+  #pop{width:100%;max-width:100%;margin:auto 0 0;border-radius:28px 28px 0 0;padding-bottom:env(safe-area-inset-bottom);animation-name:sheet-in}
+  #pop[open]{animation:sheet-in .34s cubic-bezier(.2,.9,.25,1) both}
+  .grabber{display:block}
+  .pop-head{padding-top:4px}
+}
+@keyframes sheet-in{from{opacity:.6;transform:translateY(100%)}}
+
+#toast{
+  position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));z-index:60;
+  transform:translate(-50%,12px);opacity:0;pointer-events:none;
+  padding:12px 20px;border-radius:999px;font-size:14px;font-weight:500;
+  color:var(--ink);background:var(--glass);
+  -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
+  box-shadow:0 0 0 1px var(--glass-edge),inset 0 1px 0 var(--glass-hi),0 16px 36px -14px var(--glass-shadow);
+  transition:opacity .25s ease,transform .32s cubic-bezier(.2,.9,.3,1.15);
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .spin{animation:none!important}
+}
+</style>
+</head>
+<body>
+
+<!-- icons -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="9" cy="18" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="18" r="1.4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></symbol>
+</svg>
+
+<div id="app">
+
+  <!-- 1 · START -->
+  <section class="screen" data-screen="start" aria-label="Start">
+    <div class="frame">
+      <header class="start-top">
+        <button type="button" class="iconbtn soft" id="theme" aria-label="Switch theme">
+          <svg class="ic i-sun" aria-hidden="true"><use href="#i-sun"/></svg>
+          <svg class="ic i-moon" aria-hidden="true"><use href="#i-moon"/></svg>
+        </button>
+      </header>
+      <main class="start-main">
+        <h1 class="wordmark">Quill</h1>
+        <p class="tag">PDFs, without the noise.</p>
+        <div class="cta">
+          <button type="button" class="pill pill-accent" id="open">Open PDF</button>
+          <button type="button" class="pill pill-soft" data-go="merge">
+            <svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Merge PDFs
+          </button>
+        </div>
+        <section class="recent" aria-labelledby="rec-t">
+          <h2 class="eyebrow" id="rec-t">Recent</h2>
+          <ul class="recents">
+            <li><button type="button" class="recent-item" data-doc="lease">
+              <span class="ftile" aria-hidden="true"><svg class="ic"><use href="#i-file"/></svg></span>
+              <span class="r-meta"><span class="r-name">Lease.pdf</span><span class="r-sub">12 pages · 2.4 MB</span></span>
+              <svg class="ic chev" aria-hidden="true"><use href="#i-chev-r"/></svg>
+            </button></li>
+            <li><button type="button" class="recent-item" data-doc="addendum">
+              <span class="ftile" aria-hidden="true"><svg class="ic"><use href="#i-file"/></svg></span>
+              <span class="r-meta"><span class="r-name">Addendum.pdf</span><span class="r-sub">2 pages · 0.4 MB</span></span>
+              <svg class="ic chev" aria-hidden="true"><use href="#i-chev-r"/></svg>
+            </button></li>
+            <li><button type="button" class="recent-item" data-doc="w9">
+              <span class="ftile" aria-hidden="true"><svg class="ic"><use href="#i-file"/></svg></span>
+              <span class="r-meta"><span class="r-name">W-9.pdf</span><span class="r-sub">1 page · 0.2 MB</span></span>
+              <svg class="ic chev" aria-hidden="true"><use href="#i-chev-r"/></svg>
+            </button></li>
+          </ul>
+        </section>
+      </main>
+    </div>
+  </section>
+
+  <!-- 2 · VIEWER -->
+  <section class="screen" data-screen="viewer" aria-label="Viewer" hidden>
+    <div class="frame">
+      <header class="top">
+        <button type="button" class="iconbtn back" data-go="start" aria-label="Back to start">
+          <svg class="ic" aria-hidden="true"><use href="#i-chev-l"/></svg>
+        </button>
+        <h1 class="ttl" id="v-name">Lease.pdf</h1>
+        <button type="button" class="iconbtn right" id="v-more" aria-label="Document actions" aria-haspopup="dialog">
+          <svg class="ic" aria-hidden="true"><use href="#i-more"/></svg>
+        </button>
+      </header>
+      <main class="viewer-main">
+        <article class="sheet" id="v-sheet" aria-label="Page preview">
+          <h2 class="doc-title" id="v-title">Lease Agreement</h2>
+          <p class="doc-sub" id="v-sub">Mira Chen · Alex Rivera · 12 Harbor Lane</p>
+          <div class="doc-rule" aria-hidden="true"></div>
+          <section class="doc-sec"><h3>1. Parties</h3><p>Mira Chen and Alex Rivera, 12 Harbor Lane, Portland, OR.</p></section>
+          <section class="doc-sec"><h3>2. Terms</h3><p>Twelve months, beginning March 1, 2027 and ending February 28, 2028.</p></section>
+          <section class="doc-sec"><h3>3. Payment</h3><p>$2,150 per month, due on the first day of each month.</p></section>
+          <div class="doc-fill"></div>
+          <div class="doc-sign">
+            <div class="doc-sigcol">
+              <button type="button" class="doc-field" id="v-field" data-go="sign"></button>
+              <span class="doc-lab">Tenant signature</span>
+            </div>
+            <div class="doc-sigcol short">
+              <span class="doc-dateline" aria-hidden="true"></span>
+              <span class="doc-lab">Date</span>
+            </div>
+          </div>
+        </article>
+      </main>
+      <footer class="merge-foot">
+        <div class="dock" role="group" aria-label="Page controls">
+          <button type="button" class="iconbtn" id="v-prev" aria-label="Previous page">
+            <svg class="ic" aria-hidden="true"><use href="#i-chev-l"/></svg>
+          </button>
+          <span class="pageno" id="v-page" aria-live="polite">1 / 12</span>
+          <button type="button" class="iconbtn" id="v-next" aria-label="Next page">
+            <svg class="ic" aria-hidden="true"><use href="#i-chev-r"/></svg>
+          </button>
+          <span class="dock-div" aria-hidden="true"></span>
+          <button type="button" class="pill pill-accent" data-go="sign">
+            <svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg>Sign
+          </button>
+        </div>
+      </footer>
+    </div>
+  </section>
+
+  <!-- 3 · SIGN -->
+  <section class="screen" data-screen="sign" aria-label="Sign" hidden>
+    <div class="frame">
+      <header class="top">
+        <button type="button" class="iconbtn back" data-go="viewer" aria-label="Back to document">
+          <svg class="ic" aria-hidden="true"><use href="#i-chev-l"/></svg>
+        </button>
+        <h1 class="ttl">Sign</h1>
+        <button type="button" class="pill pill-sm pill-soft right" id="s-done" disabled>Done</button>
+      </header>
+      <main class="sign-main">
+        <article class="paper" aria-label="Signature page">
+          <p class="s-kicker" id="s-kicker">Lease.pdf · Page 12</p>
+          <h2 class="doc-title">Signatures</h2>
+          <p class="doc-p">By signing below, both parties confirm the terms on the preceding pages.</p>
+          <div class="s-block">
+            <button type="button" class="signfield" id="s-field" aria-haspopup="dialog"></button>
+            <span class="doc-lab">Signature</span>
+          </div>
+          <div class="s-date">
+            <span class="s-dateval" id="s-dateval">Jan 1, 2027</span>
+            <span class="doc-lab">Date</span>
+          </div>
+        </article>
+      </main>
+    </div>
+  </section>
+
+  <!-- 4 · MERGE -->
+  <section class="screen" data-screen="merge" aria-label="Merge" hidden>
+    <div class="frame">
+      <header class="top">
+        <button type="button" class="iconbtn back" data-go="start" aria-label="Back to start">
+          <svg class="ic" aria-hidden="true"><use href="#i-chev-l"/></svg>
+        </button>
+        <h1 class="ttl">Merge</h1>
+        <span aria-hidden="true"></span>
+      </header>
+      <main class="merge-main">
+        <ul class="filelist" id="m-list" aria-label="Files to merge"></ul>
+        <button type="button" class="pill pill-soft addbtn" id="m-add">
+          <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add PDF
+        </button>
+      </main>
+      <footer class="merge-foot">
+        <button type="button" class="pill pill-accent" id="m-merge">Merge 3 files</button>
+      </footer>
+    </div>
+  </section>
+
+  <!-- 5 · RESULT -->
+  <section class="screen" data-screen="result" aria-label="Result" hidden>
+    <div class="frame">
+      <main class="result-main">
+        <span class="res-badge" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+        <h1 class="res-title" id="r-title">Merged</h1>
+        <div class="res-file">
+          <span class="ftile" aria-hidden="true"><svg class="ic"><use href="#i-file"/></svg></span>
+          <span class="res-info"><span class="res-name" id="r-name">Lease-merged.pdf</span><span class="res-meta" id="r-meta">3 files · 15 pages · 3.0 MB</span></span>
+        </div>
+        <div class="res-cta">
+          <button type="button" class="pill pill-accent" id="r-share">
+            <svg class="ic" aria-hidden="true"><use href="#i-share"/></svg>Share
+          </button>
+          <button type="button" class="pill pill-soft" data-go="start">Done</button>
+        </div>
+      </main>
+    </div>
+  </section>
+</div>
+
+<dialog id="pop" aria-labelledby="pop-title"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="live" class="sr" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  /* ---------- sample data ---------- */
+  const DOCS = {
+    lease:    { name:'Lease.pdf',    title:'Lease Agreement', sub:'Mira Chen · Alex Rivera · 12 Harbor Lane', pages:12, size:'2.4 MB' },
+    addendum: { name:'Addendum.pdf', title:'Addendum',        sub:'To the Lease Agreement · 12 Harbor Lane',  pages:2,  size:'0.4 MB' },
+    w9:       { name:'W-9.pdf',      title:'W-9',             sub:'Sample document',                          pages:1,  size:'0.2 MB' },
+  };
+  const SIGNATURES = {
+    full:  { label:'Alex Rivera' },
+    short: { label:'A. Rivera' },
+  };
+
+  const state = {
+    screen:'start',
+    doc:{ id:'lease', ...DOCS.lease },
+    page:1,
+    signature:null,
+    files:[
+      { id:'lease',    name:'Lease.pdf',    pages:12, size:2.4 },
+      { id:'addendum', name:'Addendum.pdf', pages:2,  size:0.4 },
+      { id:'w9',       name:'W-9.pdf',      pages:1,  size:0.2 },
+    ],
+    pool:[
+      { id:'id',      name:'ID scan.pdf', pages:2, size:0.8 },
+      { id:'receipt', name:'Receipt.pdf', pages:1, size:0.2 },
+      { id:'notes',   name:'Notes.pdf',   pages:3, size:0.5 },
+    ],
+    result:{ kind:'merged', title:'Merged', name:'Lease-merged.pdf', meta:'3 files · 15 pages · 3.0 MB' },
+    merging:false,
+    mergeTimer:0,
+  };
+
+  const ORDER = ['start','viewer','sign','merge','result'];
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+  /* ---------- theme ---------- */
+  const root = document.documentElement;
+  const mqDark = matchMedia('(prefers-color-scheme: dark)');
+  let manualTheme = null;
+  function applyTheme(){
+    const t = manualTheme || (mqDark.matches ? 'dark' : 'light');
+    root.dataset.theme = t;
+    $('#theme').setAttribute('aria-label', t === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+  }
+  $('#theme').addEventListener('click', () => {
+    manualTheme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    applyTheme();
+  });
+  mqDark.addEventListener('change', () => { if (!manualTheme) applyTheme(); });
+  applyTheme();
+
+  /* ---------- navigation ---------- */
+  function go(name, push = true){
+    if (!ORDER.includes(name)) name = 'start';
+    if (state.merging && name !== 'result') cancelMerge();
+    state.screen = name;
+    $$('.screen').forEach(s => {
+      const on = s.dataset.screen === name;
+      s.hidden = !on;
+      s.classList.toggle('on', on);
+    });
+    if (push && location.hash.slice(1) !== name) history.pushState({ screen:name }, '', '#' + name);
+    if (name === 'viewer') renderViewer();
+    else if (name === 'sign') renderSign();
+    else if (name === 'merge') renderMerge();
+    else if (name === 'result') renderResult();
+    scrollTo(0, 0);
+  }
+  const syncFromUrl = () => {
+    const name = location.hash.slice(1) || 'start';
+    if (name === state.screen) return;
+    if (pop.open) closePop();
+    go(name, false);
+  };
+  addEventListener('popstate', syncFromUrl);
+  addEventListener('hashchange', syncFromUrl);
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-go]');
+    if (!t || t.disabled) return;
+    go(t.dataset.go);
+  });
+
+  /* ---------- toast & live region ---------- */
+  let toastTimer = 0;
+  function toast(msg){
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 1900);
+  }
+  function announce(msg){
+    const l = $('#live');
+    l.textContent = '';
+    setTimeout(() => { l.textContent = msg; }, 30);
+  }
+
+  /* ---------- glass pop-ups ---------- */
+  const pop = $('#pop');
+  let popKind = null;
+  const head = title => `
+    <div class="grabber" aria-hidden="true"></div>
+    <div class="pop-head">
+      <h2 class="pop-title" id="pop-title">${title}</h2>
+      <button type="button" class="iconbtn" data-close aria-label="Close">
+        <svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>
+      </button>
+    </div>`;
+
+  function openPop(kind, html, focusSel){
+    popKind = kind;
+    pop.innerHTML = html;
+    if (!pop.open) pop.showModal();
+    (pop.querySelector(focusSel || '[data-close]') || pop.querySelector('[data-close]')).focus({ preventScroll:true });
+  }
+  function closePop(){ if (pop.open) pop.close(); popKind = null; }
+
+  pop.addEventListener('click', e => {
+    if (e.target === pop) { closePop(); return; }
+    if (e.target.closest('[data-close]')) { closePop(); return; }
+    const act = e.target.closest('[data-act]');
+    if (act) handlePopAction(act.dataset.act);
+  });
+  pop.addEventListener('close', () => { popKind = null; });
+
+  function handlePopAction(act){
+    if (act === 'sign') { closePop(); go('sign'); }
+    else if (act === 'merge') { closePop(); go('merge'); }
+    else if (act === 'share') { openShare(); }
+    else if (act === 'copylink') { closePop(); toast('Link copied'); }
+    else if (act === 'save') { closePop(); toast('Saved to Files'); }
+    else if (act === 'send') { closePop(); toast('Sent'); }
+  }
+  function openShare(){
+    openPop('share', `${head('Share')}
+      <div class="pop-body">
+        <button type="button" class="rowbtn" data-act="copylink"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Copy link</button>
+        <button type="button" class="rowbtn" data-act="save"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg>Save to Files</button>
+        <button type="button" class="rowbtn" data-act="send"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg>Send</button>
+      </div>`, '.rowbtn');
+  }
+  function openMenu(){
+    openPop('menu', `${head('Document')}
+      <div class="pop-body">
+        <button type="button" class="rowbtn" data-act="sign"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg>Sign</button>
+        <button type="button" class="rowbtn" data-act="merge"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Merge</button>
+        <button type="button" class="rowbtn" data-act="share"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg>Share</button>
+      </div>`, '.rowbtn');
+  }
+
+  /* ---------- start ---------- */
+  function openDoc(id){
+    const d = DOCS[id];
+    if (!d) return;
+    state.doc = { id, ...d };
+    state.page = 1;
+    state.signature = null;
+    go('viewer');
+  }
+  $('#open').addEventListener('click', () => openDoc('lease'));
+  $$('.recent-item').forEach(b => b.addEventListener('click', () => openDoc(b.dataset.doc)));
+
+  /* ---------- viewer ---------- */
+  const sheet = $('#v-sheet');
+  function renderViewer(){
+    const d = state.doc;
+    $('#v-name').textContent = d.name;
+    $('#v-title').textContent = d.title;
+    $('#v-sub').textContent = d.sub;
+    $('#v-prev').disabled = state.page <= 1;
+    $('#v-next').disabled = state.page >= d.pages;
+    $('#v-page').textContent = `${state.page} / ${d.pages}`;
+    const f = $('#v-field');
+    if (state.signature) {
+      f.classList.add('signed');
+      f.innerHTML = `<span class="sigwriting">${SIGNATURES[state.signature].label}</span>`;
+      f.setAttribute('aria-label', `Signature: ${SIGNATURES[state.signature].label}. Change signature`);
+    } else {
+      f.classList.remove('signed');
+      f.innerHTML = `<svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg><span>Sign here</span>`;
+      f.setAttribute('aria-label', 'Sign here');
+    }
+  }
+  let turnTimer = 0;
+  function turn(dir){
+    const d = state.doc;
+    const p = Math.min(d.pages, Math.max(1, state.page + dir));
+    if (p === state.page) return;
+    state.page = p;
+    renderViewer();
+    sheet.classList.remove('turn');
+    void sheet.offsetWidth;
+    sheet.classList.add('turn');
+    clearTimeout(turnTimer);
+    turnTimer = setTimeout(() => sheet.classList.remove('turn'), 320);
+  }
+  $('#v-prev').addEventListener('click', () => turn(-1));
+  $('#v-next').addEventListener('click', () => turn(1));
+  $('#v-more').addEventListener('click', openMenu);
+
+  /* ---------- sign ---------- */
+  function renderSign(){
+    const d = state.doc;
+    $('#s-kicker').textContent = `${d.name} · Page ${d.pages}`;
+    const f = $('#s-field');
+    if (state.signature) {
+      f.classList.add('signed');
+      f.innerHTML = `<span class="sigwriting">${SIGNATURES[state.signature].label}</span>
+        <svg class="ic sf-pen" aria-hidden="true"><use href="#i-pen"/></svg>`;
+      f.setAttribute('aria-label', `${SIGNATURES[state.signature].label} signature. Change signature`);
+    } else {
+      f.classList.remove('signed');
+      f.innerHTML = `<svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg><span>Sign here</span>`;
+      f.setAttribute('aria-label', 'Sign here');
+    }
+    const done = $('#s-done');
+    done.disabled = !state.signature;
+    done.classList.toggle('pill-accent', !!state.signature);
+    done.classList.toggle('pill-soft', !state.signature);
+    $('#s-dateval').textContent = new Date().toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+  }
+  function openSignDialog(){
+    const cur = state.signature;
+    const already = !!cur;
+    openPop('sign', `${head('Signature')}
+      <div class="pop-body">
+        <div class="siglist" role="radiogroup" aria-label="Choose a signature">
+          ${Object.entries(SIGNATURES).map(([id, s]) => `
+            <label class="sigopt">
+              <input class="sr" type="radio" name="sig" value="${id}" ${cur === id ? 'checked' : ''}>
+              <span class="sigwriting">${s.label}</span>
+              <span class="tick" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+            </label>`).join('')}
+        </div>
+        <button type="button" class="pill pill-accent wide" id="sig-place" ${cur ? '' : 'disabled'}>${already ? 'Update signature' : 'Place signature'}</button>
+      </div>`, 'input[name="sig"]:checked, input[name="sig"]');
+
+    const place = $('#sig-place');
+    pop.querySelector('.siglist').addEventListener('change', e => {
+      if (e.target.name !== 'sig') return;
+      place.disabled = false;
+      place.textContent = state.signature ? 'Update signature' : 'Place signature';
+    });
+    place.addEventListener('click', () => {
+      const sel = pop.querySelector('input[name="sig"]:checked');
+      if (!sel) return;
+      state.signature = sel.value;
+      closePop();
+      renderSign();
+    }, { once:true });
+  }
+  $('#s-field').addEventListener('click', openSignDialog);
+  $('#s-done').addEventListener('click', () => {
+    if (!state.signature) return;
+    const d = state.doc;
+    const base = d.name.replace(/\.pdf$/i, '');
+    state.result = { kind:'signed', title:'Signed', name:`${base}-signed.pdf`, meta:`${plural(d.pages, 'page')} · ${d.size}` };
+    go('result');
+  });
+
+  /* ---------- merge ---------- */
+  const list = $('#m-list');
+  const addBtn = $('#m-add');
+  const mergeBtn = $('#m-merge');
+  let drag = null;
+
+  function renderMerge(){
+    list.innerHTML = state.files.map(f => `
+      <li class="fcard" data-id="${f.id}">
+        <button type="button" class="grip" aria-label="Reorder ${f.name}. Use the up and down arrow keys.">
+          <svg class="ic" aria-hidden="true"><use href="#i-grip"/></svg>
+        </button>
+        <span class="ftile" aria-hidden="true"><svg class="ic"><use href="#i-file"/></svg></span>
+        <span class="fmeta"><span class="fname">${f.name}</span><span class="fsub">${plural(f.pages, 'page')} · ${f.size.toFixed(1)} MB</span></span>
+        <button type="button" class="iconbtn rm" aria-label="Remove ${f.name}" ${state.files.length <= 1 || state.merging ? 'disabled' : ''}>
+          <svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+      </li>`).join('');
+
+    const n = state.files.length;
+    mergeBtn.disabled = n < 2 || state.merging;
+    mergeBtn.innerHTML = state.merging
+      ? `<span class="spin" aria-hidden="true"></span>Merging…`
+      : `Merge ${plural(n, 'file')}`;
+    addBtn.disabled = state.pool.length === 0 || state.merging;
+  }
+
+  addBtn.addEventListener('click', () => {
+    if (!state.pool.length || state.merging) return;
+    state.files.push(state.pool.shift());
+    renderMerge();
+  });
+
+  function syncFilesOrder(){
+    const ids = $$('.fcard', list).map(c => c.dataset.id);
+    state.files.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+  }
+  function flipMove(mutate){
+    const cards = $$('.fcard', list);
+    const before = new Map(cards.map(c => [c, c.offsetTop]));
+    mutate();
+    for (const c of cards) {
+      if (drag && c === drag.card) continue;
+      const d = before.get(c) - c.offsetTop;
+      if (!d) continue;
+      c.style.transition = 'none';
+      c.style.transform = `translateY(${d}px)`;
+      requestAnimationFrame(() => {
+        c.style.transition = 'transform .24s cubic-bezier(.2,.8,.2,1)';
+        c.style.transform = '';
+      });
+      setTimeout(() => { if (!c.classList.contains('dragging')) { c.style.transition = ''; c.style.transform = ''; } }, 280);
+    }
+  }
+
+  list.addEventListener('click', e => {
+    const rm = e.target.closest('.rm');
+    if (!rm || rm.disabled) return;
+    const card = rm.closest('.fcard');
+    const idx = $$('.fcard', list).indexOf(card);
+    state.files = state.files.filter(f => f.id !== card.dataset.id);
+    renderMerge();
+    const next = $$('.fcard .rm', list);
+    const target = next[Math.min(idx, next.length - 1)];
+    (target && !target.disabled ? target : addBtn).focus({ preventScroll:true });
+    announce(`Removed. ${plural(state.files.length, 'file')} left.`);
+  });
+
+  list.addEventListener('pointerdown', e => {
+    const grip = e.target.closest('.grip');
+    if (!grip || state.merging) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const card = grip.closest('.fcard');
+    e.preventDefault();
+    grip.focus({ preventScroll:true });
+    try { grip.setPointerCapture(e.pointerId); } catch {}
+    drag = { card, id:e.pointerId, offsetY:e.clientY - card.getBoundingClientRect().top };
+    card.classList.add('dragging');
+  });
+
+  list.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const y = e.clientY;
+    const listRect = list.getBoundingClientRect();
+    const others = $$('.fcard', list).filter(c => c !== drag.card);
+    let target = others.findIndex(c => y < listRect.top + c.offsetTop + c.offsetHeight / 2);
+    if (target === -1) target = others.length;
+    const cur = $$('.fcard', list).indexOf(drag.card);
+    if (target !== cur) {
+      flipMove(() => list.insertBefore(drag.card, target >= others.length ? null : others[target]));
+      syncFilesOrder();
+    }
+    drag.card.style.transform = `translateY(${y - drag.offsetY - listRect.top - drag.card.offsetTop}px)`;
+  });
+
+  function endDrag(e){
+    if (!drag || (e && e.pointerId !== drag.id)) return;
+    const card = drag.card;
+    drag = null;
+    card.style.transition = 'transform .2s cubic-bezier(.2,.8,.2,1)';
+    card.style.transform = 'translateY(0)';
+    card.classList.remove('dragging');
+    setTimeout(() => { card.style.transition = ''; card.style.transform = ''; }, 220);
+  }
+  list.addEventListener('pointerup', endDrag);
+  list.addEventListener('pointercancel', endDrag);
+
+  list.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    const grip = e.target.closest('.grip');
+    if (!grip) return;
+    e.preventDefault();
+    if (state.merging) return;
+    const card = grip.closest('.fcard');
+    const willMove = e.key === 'ArrowUp' ? card.previousElementSibling : card.nextElementSibling;
+    if (!willMove) return;
+    flipMove(() => {
+      if (e.key === 'ArrowUp') list.insertBefore(card, card.previousElementSibling);
+      else list.insertBefore(card.nextElementSibling, card);
+    });
+    syncFilesOrder();
+    const pos = $$('.fcard', list).indexOf(card) + 1;
+    announce(`${card.querySelector('.fname').textContent} moved to position ${pos}.`);
+    grip.focus({ preventScroll:true });
+  });
+
+  function cancelMerge(){
+    if (state.mergeTimer) { clearTimeout(state.mergeTimer); state.mergeTimer = 0; }
+    state.merging = false;
+    if (state.screen === 'merge') renderMerge();
+  }
+  mergeBtn.addEventListener('click', () => {
+    if (state.merging || state.files.length < 2) return;
+    state.merging = true;
+    renderMerge();
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    state.mergeTimer = setTimeout(() => {
+      state.mergeTimer = 0;
+      state.merging = false;
+      const f = state.files;
+      const pages = f.reduce((s, x) => s + x.pages, 0);
+      const mb = f.reduce((s, x) => s + x.size, 0);
+      const base = f[0].name.replace(/\.pdf$/i, '');
+      state.result = {
+        kind:'merged', title:'Merged', name:`${base}-merged.pdf`,
+        meta:`${plural(f.length, 'file')} · ${plural(pages, 'page')} · ${mb.toFixed(1)} MB`,
+      };
+      go('result');
+      renderMerge();
+    }, reduce ? 200 : 750);
+  });
+
+  /* ---------- result ---------- */
+  function renderResult(){
+    const r = state.result;
+    $('#r-title').textContent = r.title;
+    $('#r-name').textContent = r.name;
+    $('#r-meta').textContent = r.meta;
+  }
+  $('#r-share').addEventListener('click', openShare);
+
+  /* ---------- keyboard ---------- */
+  addEventListener('keydown', e => {
+    if (pop.open || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (state.screen === 'viewer') {
+      if (e.key === 'ArrowRight') turn(1);
+      else if (e.key === 'ArrowLeft') turn(-1);
+    }
+    if (e.key === 'Escape') {
+      const back = { viewer:'start', sign:'viewer', merge:'start', result:'start' }[state.screen];
+      if (back) go(back);
+    }
+  });
+
+  /* ---------- boot ---------- */
+  const start = location.hash.slice(1);
+  go(ORDER.includes(start) ? start : 'start', false);
+  if (location.hash.slice(1) !== state.screen) history.replaceState({ screen:state.screen }, '', '#' + state.screen);
+})();
+</script>
+</body>
+</html>
